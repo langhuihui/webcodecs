@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebCodecs 视频编码测试页面</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+
+    h1,
+    h2 {
+      color: #333;
+    }
+
+    .container {
+      background-color: white;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .video-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .video-box {
+      flex: 1;
+      min-width: 300px;
+    }
+
+    video,
+    canvas {
+      width: 100%;
+      height: auto;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+
+    .controls {
+      margin: 10px 0;
+    }
+
+    .controls label {
+      display: inline-block;
+      width: 100px;
+      margin-right: 10px;
+      font-weight: bold;
+    }
+
+    .controls input,
+    .controls select {
+      width: 120px;
+      padding: 5px;
+      margin-right: 20px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+
+    button {
+      background-color: #4CAF50;
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      text-align: center;
+      text-decoration: none;
+      display: inline-block;
+      font-size: 16px;
+      margin: 4px 2px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    button:disabled {
+      background-color: #cccccc;
+      cursor: not-allowed;
+    }
+
+    button.stop {
+      background-color: #f44336;
+    }
+
+    .config-panel {
+      background-color: #f9f9f9;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 15px;
+      margin: 10px 0;
+    }
+
+    .results {
+      background-color: #e8f5e9;
+      border: 1px solid #4CAF50;
+      border-radius: 4px;
+      padding: 15px;
+      margin: 10px 0;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .error {
+      background-color: #ffebee;
+      border: 1px solid #f44336;
+      border-radius: 4px;
+      padding: 15px;
+      margin: 10px 0;
+      color: #f44336;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+    }
+
+    th,
+    td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: left;
+    }
+
+    th {
+      background-color: #f2f2f2;
+    }
+
+    .status {
+      font-weight: bold;
+    }
+
+    .success {
+      color: #4CAF50;
+    }
+
+    .failure {
+      color: #f44336;
+    }
+
+    .nav-links {
+      text-align: center;
+      margin: 20px 0;
+    }
+
+    .nav-links a {
+      color: #4CAF50;
+      text-decoration: none;
+      margin: 0 10px;
+      font-weight: bold;
+    }
+
+    .nav-links a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>WebCodecs 视频编码测试页面</h1>
+
+  <div class="nav-links">
+    <a href="video-test.html">视频测试</a> |
+    <a href="audio-test.html">音频测试</a>
+  </div>
+
+  <div class="container">
+    <h2>摄像头权限</h2>
+    <div class="controls">
+      <button id="startCamera">启动摄像头</button>
+      <button id="stopAll" class="stop">停止所有</button>
+    </div>
+    <div id="permissionStatus" class="results">
+      <p>状态: 等待用户授权...</p>
+    </div>
+  </div>
+
+  <div class="container">
+    <h2>视频采集参数设置</h2>
+    <div class="config-panel">
+      <div class="controls">
+        <label for="videoWidth">宽度:</label>
+        <input type="number" id="videoWidth" value="1280" min="320" max="3840">
+
+        <label for="videoHeight">高度:</label>
+        <input type="number" id="videoHeight" value="720" min="240" max="2160">
+
+        <label for="videoFrameRate">帧率:</label>
+        <input type="number" id="videoFrameRate" value="30" min="1" max="60">
+
+        <label for="videoDevice">设备:</label>
+        <select id="videoDevice">
+          <option value="default">默认设备</option>
+        </select>
+      </div>
+
+      <div class="controls">
+        <button id="applyCaptureSettings">应用采集设置</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <h2>视频流显示</h2>
+    <div class="video-container">
+      <div class="video-box">
+        <h3>原始视频流</h3>
+        <video id="rawVideo" autoplay playsinline muted></video>
+      </div>
+      <div class="video-box">
+        <h3>处理后视频流</h3>
+        <canvas id="processedCanvas" width="640" height="480"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <h2>视频编码测试配置</h2>
+    <div class="config-panel">
+      <h3>视频编码器配置</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>配置名称</th>
+            <th>编解码器</th>
+            <th>分辨率</th>
+            <th>比特率</th>
+            <th>帧率</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>VP8 标准质量</td>
+            <td>vp8</td>
+            <td>640x480</td>
+            <td>1 Mbps</td>
+            <td>30 fps</td>
+            <td><button class="test-btn" data-config="vp8-standard">测试</button></td>
+          </tr>
+          <tr>
+            <td>VP8 高质量</td>
+            <td>vp8</td>
+            <td>1280x720</td>
+            <td>2.5 Mbps</td>
+            <td>30 fps</td>
+            <td><button class="test-btn" data-config="vp8-high">测试</button></td>
+          </tr>
+          <tr>
+            <td>VP9 标准质量</td>
+            <td>vp9</td>
+            <td>640x480</td>
+            <td>1 Mbps</td>
+            <td>30 fps</td>
+            <td><button class="test-btn" data-config="vp9-standard">测试</button></td>
+          </tr>
+          <tr>
+            <td>VP9 高质量</td>
+            <td>vp9</td>
+            <td>1280x720</td>
+            <td>2.5 Mbps</td>
+            <td>30 fps</td>
+            <td><button class="test-btn" data-config="vp9-high">测试</button></td>
+          </tr>
+          <tr>
+            <td>H.264 标准质量</td>
+            <td>avc1</td>
+            <td>640x480</td>
+            <td>1 Mbps</td>
+            <td>30 fps</td>
+            <td><button class="test-btn" data-config="h264-standard">测试</button></td>
+          </tr>
+          <tr>
+            <td>H.264 高质量</td>
+            <td>avc1</td>
+            <td>1280x720</td>
+            <td>2.5 Mbps</td>
+            <td>30 fps</td>
+            <td><button class="test-btn" data-config="h264-high">测试</button></td>
+          </tr>
+          <tr>
+            <td>H.264 超高分辨率</td>
+            <td>avc1</td>
+            <td>1920x1080</td>
+            <td>5 Mbps</td>
+            <td>30 fps</td>
+            <td><button class="test-btn" data-config="h264-ultra">测试</button></td>
+          </tr>
+          <tr>
+            <td>H.264 4K</td>
+            <td>avc1</td>
+            <td>3840x2160</td>
+            <td>10 Mbps</td>
+            <td>30 fps</td>
+            <td><button class="test-btn" data-config="h264-4k">测试</button></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>高级编码参数</h3>
+      <div class="config-panel">
+        <div class="controls">
+          <label for="avcProfile">H.264 Profile:</label>
+          <select id="avcProfile" style="width: 200px;">
+            <option value="avc1.42000A">Baseline 1.0 (42000A)</option>
+            <option value="avc1.42000B">Baseline 1.1 (42000B)</option>
+            <option value="avc1.42000C">Baseline 1.2 (42000C)</option>
+            <option value="avc1.42000D">Baseline 1.3 (42000D)</option>
+            <option value="avc1.420014">Baseline 2.0 (420014)</option>
+            <option value="avc1.420015">Baseline 2.1 (420015)</option>
+            <option value="avc1.420016">Baseline 2.2 (420016)</option>
+            <option value="avc1.42001E">Baseline 3.0 (42001E)</option>
+            <option value="avc1.42001F">Baseline 3.1 (42001F)</option>
+            <option value="avc1.420028">Baseline 3.2 (420028)</option>
+            <option value="avc1.420032">Baseline 4.0 (420032)</option>
+            <option value="avc1.420033">Baseline 4.1 (420033)</option>
+            <option value="avc1.42003C">Baseline 4.2 (42003C)</option>
+            <option value="avc1.420046">Baseline 5.0 (420046)</option>
+            <option value="avc1.420047">Baseline 5.1 (420047)</option>
+            <option value="avc1.42001F">Main 3.1 (42001F)</option>
+            <option value="avc1.420028">Main 3.2 (420028)</option>
+            <option value="avc1.420032">Main 4.0 (420032)</option>
+            <option value="avc1.420033">Main 4.1 (420033)</option>
+            <option value="avc1.42003C">Main 4.2 (42003C)</option>
+            <option value="avc1.420046">Main 5.0 (420046)</option>
+            <option value="avc1.420047">Main 5.1 (420047)</option>
+            <option value="avc1.64001F">High 3.1 (64001F)</option>
+            <option value="avc1.640028">High 3.2 (640028)</option>
+            <option value="avc1.640032">High 4.0 (640032)</option>
+            <option value="avc1.640033">High 4.1 (640033)</option>
+            <option value="avc1.64003C">High 4.2 (64003C)</option>
+            <option value="avc1.640046">High 5.0 (640046)</option>
+            <option value="avc1.640047">High 5.1 (640047)</option>
+          </select>
+
+          <label for="bitrateMode">比特率模式:</label>
+          <select id="bitrateMode">
+            <option value="constant">恒定比特率</option>
+            <option value="variable">可变比特率</option>
+          </select>
+          <label for="keyFrameInterval">关键帧间隔 (帧):</label>
+          <input type="number" style="width: 50px;" id="keyFrameInterval" value="30" min="1" max="300">
+          <label for="quality">编码质量:</label>
+          <select id="quality">
+            <option value="realtime">实时</option>
+            <option value="balanced">平衡</option>
+            <option value="quality">质量优先</option>
+          </select>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <h2>测试结果</h2>
+    <div id="testResults" class="results">
+      <p>尚未开始测试，请选择上方配置进行测试。</p>
+    </div>
+  </div>
+
+  <script src="video-test.js"></script>
+</body>
+
+</html>

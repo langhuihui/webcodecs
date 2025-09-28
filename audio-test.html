@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebCodecs 音频编码测试页面</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+
+    h1,
+    h2 {
+      color: #333;
+    }
+
+    .container {
+      background-color: white;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .controls {
+      margin: 10px 0;
+    }
+
+    .controls label {
+      display: inline-block;
+      width: 100px;
+      margin-right: 10px;
+      font-weight: bold;
+    }
+
+    .controls input,
+    .controls select {
+      width: 120px;
+      padding: 5px;
+      margin-right: 20px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+
+    button {
+      background-color: #4CAF50;
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      text-align: center;
+      text-decoration: none;
+      display: inline-block;
+      font-size: 16px;
+      margin: 4px 2px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    button:disabled {
+      background-color: #cccccc;
+      cursor: not-allowed;
+    }
+
+    button.stop {
+      background-color: #f44336;
+    }
+
+    .config-panel {
+      background-color: #f9f9f9;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 15px;
+      margin: 10px 0;
+    }
+
+    .results {
+      background-color: #e8f5e9;
+      border: 1px solid #4CAF50;
+      border-radius: 4px;
+      padding: 15px;
+      margin: 10px 0;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .error {
+      background-color: #ffebee;
+      border: 1px solid #f44336;
+      border-radius: 4px;
+      padding: 15px;
+      margin: 10px 0;
+      color: #f44336;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+    }
+
+    th,
+    td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: left;
+    }
+
+    th {
+      background-color: #f2f2f2;
+    }
+
+    .status {
+      font-weight: bold;
+    }
+
+    .success {
+      color: #4CAF50;
+    }
+
+    .failure {
+      color: #f44336;
+    }
+
+    .nav-links {
+      text-align: center;
+      margin: 20px 0;
+    }
+
+    .nav-links a {
+      color: #4CAF50;
+      text-decoration: none;
+      margin: 0 10px;
+      font-weight: bold;
+    }
+
+    .nav-links a:hover {
+      text-decoration: underline;
+    }
+
+    .audio-visualizer {
+      width: 100%;
+      height: 100px;
+      background-color: #000;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>WebCodecs 音频编码测试页面</h1>
+
+  <div class="nav-links">
+    <a href="video-test.html">视频测试</a> |
+    <a href="audio-test.html">音频测试</a>
+  </div>
+
+  <div class="container">
+    <h2>麦克风权限</h2>
+    <div class="controls">
+      <button id="startMic">启动麦克风</button>
+      <button id="stopAll" class="stop">停止所有</button>
+    </div>
+    <div id="permissionStatus" class="results">
+      <p>状态: 等待用户授权...</p>
+    </div>
+  </div>
+
+  <div class="container">
+    <h2>音频采集参数设置</h2>
+    <div class="config-panel">
+      <div class="controls">
+        <label for="audioSampleRate">采样率:</label>
+        <select id="audioSampleRate">
+          <option value="44100">44.1 kHz</option>
+          <option value="48000" selected>48 kHz</option>
+          <option value="96000">96 kHz</option>
+        </select>
+
+        <label for="audioChannelCount">声道数:</label>
+        <select id="audioChannelCount">
+          <option value="1">单声道</option>
+          <option value="2" selected>立体声</option>
+        </select>
+
+        <label for="audioDevice">设备:</label>
+        <select id="audioDevice">
+          <option value="default">默认设备</option>
+        </select>
+      </div>
+
+      <div class="controls">
+        <button id="applyCaptureSettings">应用采集设置</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <h2>音频可视化</h2>
+    <div class="audio-visualizer" id="audioVisualizer"></div>
+  </div>
+
+  <div class="container">
+    <h2>音频编码测试配置</h2>
+    <div class="config-panel">
+      <h3>音频编码器配置</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>配置名称</th>
+            <th>编解码器</th>
+            <th>采样率</th>
+            <th>声道数</th>
+            <th>比特率</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Opus 标准质量</td>
+            <td>opus</td>
+            <td>48000 Hz</td>
+            <td>2</td>
+            <td>128 kbps</td>
+            <td><button class="test-btn" data-config="opus-standard">测试</button></td>
+          </tr>
+          <tr>
+            <td>Opus 高质量</td>
+            <td>opus</td>
+            <td>48000 Hz</td>
+            <td>2</td>
+            <td>256 kbps</td>
+            <td><button class="test-btn" data-config="opus-high">测试</button></td>
+          </tr>
+          <tr>
+            <td>AAC 标准质量</td>
+            <td>aac</td>
+            <td>44100 Hz</td>
+            <td>2</td>
+            <td>128 kbps</td>
+            <td><button class="test-btn" data-config="aac-standard">测试</button></td>
+          </tr>
+          <tr>
+            <td>AAC 高质量</td>
+            <td>aac</td>
+            <td>44100 Hz</td>
+            <td>2</td>
+            <td>256 kbps</td>
+            <td><button class="test-btn" data-config="aac-high">测试</button></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>高级编码参数</h3>
+      <div class="config-panel">
+        <div class="controls">
+          <label for="opusApplication">Opus 应用类型:</label>
+          <select id="opusApplication">
+            <option value="voip">VOIP</option>
+            <option value="audio" selected>音频</option>
+            <option value="lowdelay">低延迟</option>
+          </select>
+
+          <label for="opusSignal">Opus 信号类型:</label>
+          <select id="opusSignal">
+            <option value="auto" selected>自动</option>
+            <option value="voice">语音</option>
+            <option value="music">音乐</option>
+          </select>
+        </div>
+
+        <div class="controls">
+          <label for="aacProfile">AAC Profile:</label>
+          <select id="aacProfile">
+            <option value="lc" selected>LC (主)</option>
+            <option value="he">HE (高效率)</option>
+            <option value="he-v2">HE-v2 (高效率 v2)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <h2>测试结果</h2>
+    <div id="testResults" class="results">
+      <p>尚未开始测试，请选择上方配置进行测试。</p>
+    </div>
+  </div>
+
+  <script src="audio-test.js"></script>
+</body>
+
+</html>

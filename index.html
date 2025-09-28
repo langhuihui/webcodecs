@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebCodecs 功能测试页面</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+
+    h1,
+    h2 {
+      color: #333;
+      text-align: center;
+    }
+
+    .container {
+      background-color: white;
+      border-radius: 8px;
+      padding: 30px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      text-align: center;
+    }
+
+    .nav-links {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin: 30px 0;
+    }
+
+    .nav-link {
+      background-color: #4CAF50;
+      color: white;
+      padding: 20px 40px;
+      text-decoration: none;
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: bold;
+      transition: background-color 0.3s;
+    }
+
+    .nav-link:hover {
+      background-color: #45a049;
+    }
+
+    .description {
+      text-align: left;
+      margin: 20px 0;
+      line-height: 1.6;
+    }
+
+    .features {
+      text-align: left;
+      margin: 20px 0;
+    }
+
+    .features ul {
+      padding-left: 20px;
+    }
+
+    .features li {
+      margin: 10px 0;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>WebCodecs 功能测试页面</h1>
+
+  <div class="container">
+    <h2>欢迎使用 WebCodecs 测试工具</h2>
+    <p>本工具用于测试和验证 WebCodecs API 的视频和音频编码功能。</p>
+
+    <div class="nav-links">
+      <a href="video-test.html" class="nav-link">视频编码测试</a>
+      <a href="audio-test.html" class="nav-link">音频编码测试</a>
+    </div>
+
+    <div class="description">
+      <h3>关于 WebCodecs</h3>
+      <p>WebCodecs API 为 Web 开发者提供了对媒体编解码器的低级访问能力，允许直接处理视频帧和音频数据块。
+        这使得在浏览器中进行高效的媒体处理成为可能，无需依赖复杂的外部库。</p>
+    </div>
+
+    <div class="features">
+      <h3>支持的编解码器</h3>
+      <ul>
+        <li><strong>视频编解码器:</strong> VP8, VP9, H.264 (AVC)</li>
+        <li><strong>音频编解码器:</strong> Opus, AAC</li>
+      </ul>
+
+      <h3>主要功能</h3>
+      <ul>
+        <li>摄像头和麦克风访问</li>
+        <li>可配置的采集参数</li>
+        <li>多种编解码器配置测试</li>
+        <li>实时编码测试和结果展示</li>
+        <li>高级编码参数设置</li>
+      </ul>
+    </div>
+  </div>
+</body>
+
+</html>
